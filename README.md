@@ -6,6 +6,12 @@
 
 ---
 
+## 🖼️ Working Demo Preview
+
+![PharmaPulse-ai Live UI](assets/demo-ui.png)
+
+---
+
 ## 📦 Key Features
 
 - **⚡ Offline-First & Quota Safe**
@@ -26,6 +32,8 @@ PharmaPulse-ai/
 ├── gradio_app.py                 # Gradio 6.33.0 pastel UI & API (/assess_stockout, /inspect_cached_row)
 ├── requirements.txt              # Python dependencies (gradio==6.33.0, google-genai, kaggle)
 ├── README.md                     # Project documentation
+├── assets/
+│   └── demo-ui.png               # Live Gradio UI screenshot
 ├── .env.example                  # Environment variable template (LLM_API_KEY, DEFAULT_SAFETY_BUFFER)
 ├── .kaggle_cache/
 │   └── dispensing.csv            # Local cached Kaggle dispensing dataset (gitignored)
