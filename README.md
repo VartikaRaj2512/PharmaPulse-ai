@@ -2,6 +2,8 @@
 
 **Offline-first pharmacy stockout, partial-dispense, and reorder intelligence** featuring a high-contrast pastel Gradio UI (`Gradio 6.33.0` on `Python 3.14`), deterministic reorder thresholds (`safety_buffer=1.2`), cached Kaggle dataset support (`.kaggle_cache/dispensing.csv`), and optional Gemini restock guidance with `use_llm=False` by default to protect your Gemini Free Tier quota.
 
+🌐 **Live Demo:** [https://pharmapulse-ai-l2y9.onrender.com](https://pharmapulse-ai-l2y9.onrender.com) *(Render Free tier — may take ~30–60s to wake if idle)*
+
 ---
 
 ## 📦 Key Features
@@ -90,6 +92,8 @@ for row_index in (2265, 1133, 2889):
 ---
 
 ## 🚀 Free Deployment (Render)
+
+- **Live App**: [https://pharmapulse-ai-l2y9.onrender.com](https://pharmapulse-ai-l2y9.onrender.com)
 
 `PharmaPulse-ai` includes a [render.yaml](render.yaml) Blueprint configured for Render's **Free** tier (no credit card required):
 
