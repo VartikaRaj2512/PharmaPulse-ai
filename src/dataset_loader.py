@@ -4,6 +4,7 @@ from pathlib import Path
 from src.context import InventoryContext
 
 DATASET_SLUG = "algozenith/indian-pharmacy-demand-and-stockout-forecasting"
+DEFAULT_SAFETY_BUFFER = 1.2
 
 
 def _load_dotenv_if_present(env_path: str = ".env") -> None:
@@ -20,10 +21,20 @@ def _load_dotenv_if_present(env_path: str = ".env") -> None:
             os.environ[k] = v
 
 
-def fetch_kaggle_dataset(slug: str = DATASET_SLUG, dest_dir: str = ".kaggle_cache") -> Path:
+def fetch_kaggle_dataset(
+    slug: str = DATASET_SLUG,
+    dest_dir: str = ".kaggle_cache",
+    force_refresh: bool = False,
+) -> Path:
     _load_dotenv_if_present()
     out_path = Path(dest_dir)
     out_path.mkdir(parents=True, exist_ok=True)
+    if (
+        not force_refresh
+        and (out_path / "dispensing.csv").exists()
+        and (out_path / "drugs.csv").exists()
+    ):
+        return out_path
     try:
         from kaggle.api.kaggle_api_extended import KaggleApi
     except ImportError as exc:
@@ -49,7 +60,9 @@ def load_drug_lookup(cache_dir: Path) -> dict[str, str]:
         for row in csv.DictReader(handle):
             lower = {str(k).strip().lower(): v for k, v in row.items() if k is not None}
             did = str(lower.get("drug_id") or lower.get("id") or "").strip()
-            dname = str(lower.get("drug_name") or lower.get("medicine_name") or lower.get("name") or did).strip()
+            dname = str(
+                lower.get("drug_name") or lower.get("medicine_name") or lower.get("name") or did
+            ).strip()
             if did:
                 lookup[did] = dname
     return lookup
@@ -77,7 +90,7 @@ def _parse_float(raw: str | None, default: float = 0.0) -> float:
 
 def rows_to_contexts(
     rows: list[dict],
-    safety_buffer: float = 1.2,
+    safety_buffer: float = DEFAULT_SAFETY_BUFFER,
     default_lead_time_days: int = 4,
     drug_lookup: dict[str, str] | None = None,
 ) -> list[InventoryContext]:
@@ -109,6 +122,31 @@ def rows_to_contexts(
             daily_demand = 0.0
         raw_lead = _pick_value(lower_row, ("lead_time_days", "lead_time", "supplier_lead_time"))
         lead_time = max(1, int(round(_parse_float(raw_lead, default=float(default_lead_time_days)))))
+
+        raw_stockout = str(
+            _pick_value(lower_row, ("stockout", "is_stockout", "stockout_flag")) or ""
+        ).strip().lower()
+        stockout_flagged = raw_stockout in {"1", "true", "yes"}
+
+        raw_dispensed = _pick_value(
+            lower_row, ("units_dispensed", "dispensed_units", "dispensed")
+        )
+        demand_shortfall = 0
+        if raw_weekly is not None and raw_dispensed is not None:
+            demand_shortfall = max(
+                0,
+                int(
+                    round(
+                        _parse_float(raw_weekly, default=0.0)
+                        - _parse_float(raw_dispensed, default=0.0)
+                    )
+                ),
+            )
+
+        dispense_status = _pick_value(lower_row, ("dispense_status", "status"))
+        expiry_date = _pick_value(lower_row, ("expiry_date", "expiration_date"))
+        record_date = _pick_value(lower_row, ("date", "record_date"))
+
         contexts.append(
             InventoryContext(
                 medicine_name=name,
@@ -116,6 +154,11 @@ def rows_to_contexts(
                 daily_demand=daily_demand,
                 lead_time_days=lead_time,
                 safety_buffer=safety_buffer,
+                stockout_flagged=stockout_flagged,
+                demand_shortfall=demand_shortfall,
+                dispense_status=dispense_status,
+                expiry_date=expiry_date,
+                record_date=record_date,
             )
         )
     return contexts
