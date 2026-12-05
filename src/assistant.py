@@ -41,7 +41,7 @@ def generate_llm_guidance(system_prompt: str, user_prompt: str) -> str | None:
 
     client = genai.Client(api_key=api_key)
     response = client.models.generate_content(
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash",
         contents=user_prompt,
         config=types.GenerateContentConfig(
             system_instruction=system_prompt,
