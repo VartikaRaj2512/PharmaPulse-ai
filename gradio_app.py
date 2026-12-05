@@ -232,4 +232,4 @@ with gr.Blocks(title="PharmaPulse-ai") as demo:
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "7860"))
-    demo.launch(server_name="127.0.0.1", server_port=port, css=PASTEL_CSS)
+    demo.launch(server_name="0.0.0.0", server_port=port, css=PASTEL_CSS)
