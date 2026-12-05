@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: pharmapulse-ai
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python gradio_app.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.14.10
+      - key: DEFAULT_SAFETY_BUFFER
+        value: "1.2"

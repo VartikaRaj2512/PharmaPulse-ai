@@ -86,3 +86,17 @@ for row_index in (2265, 1133, 2889):
     )
     print(row)
 ```
+
+---
+
+## 🚀 Free Deployment (Render)
+
+`PharmaPulse-ai` includes a [render.yaml](render.yaml) Blueprint configured for Render's **Free** tier (no credit card required):
+
+1. Push `main` to GitHub (`git push origin main`).
+2. Sign in at [render.com](https://render.com) with GitHub.
+3. Click **New + → Blueprint** (or **Web Service**), select `VartikaRaj2512/PharmaPulse-ai`, and deploy.
+   - **Build Command**: `pip install -r requirements.txt`
+   - **Start Command**: `python gradio_app.py` (automatically binds `0.0.0.0:$PORT` with `use_llm=False` by default)
+4. *(Optional)* Add `LLM_API_KEY` in the Render service's **Environment** settings if you want to enable Gemini guidance when `use_llm=True`.
+
