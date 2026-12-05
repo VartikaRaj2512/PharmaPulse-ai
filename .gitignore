@@ -10,3 +10,6 @@ env/
 *.sqlite
 *.db
 .DS_Store
+
+.vscode/
+
