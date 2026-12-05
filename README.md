@@ -1,68 +1,88 @@
-﻿---
-title: PharmaPulse-ai
-emoji: 💊
-colorFrom: teal
-colorTo: indigo
-sdk: gradio
-sdk_version: 6.33.0
-app_file: gradio_app.py
-pinned: false
+# 💊 PharmaPulse-ai
+
+**Offline-first pharmacy stockout, partial-dispense, and reorder intelligence** featuring a high-contrast pastel Gradio UI (`Gradio 6.33.0` on `Python 3.14`), deterministic reorder thresholds (`safety_buffer=1.2`), cached Kaggle dataset support (`.kaggle_cache/dispensing.csv`), and optional Gemini restock guidance with `use_llm=False` by default to protect your Gemini Free Tier quota.
+
 ---
 
-# PharmaPulse-ai
+## 📦 Key Features
 
-Offline-first pharmacy stockout risk assessment, partial-dispense alerting, and reorder assistant with a Gradio web UI, API endpoints, and optional Gemini restock guidance.
+- **⚡ Offline-First & Quota Safe**
+  - Runs completely offline using deterministic stockout math (`reorder_point = daily_demand * lead_time_days * safety_buffer` with `safety_buffer=1.2` and `target_cover_days=14.0`).
+  - `use_llm=False` by default across UI tabs, API endpoints, and programmatic calls so Gemini API quota is never spent unintentionally.
+  - Reuses `.kaggle_cache/dispensing.csv` and `.kaggle_cache/drugs.csv` locally without redundant downloads.
+- **📊 Manual / API Assessment Tab (`/assess_stockout`)**
+  - Evaluates custom medicine stock scenarios (`medicine_name`, `current_stock`, `daily_demand`, `lead_time_days`, `target_cover_days`, `safety_buffer`, `use_llm`) and returns `status` (`CRITICAL`, `LOW_STOCK`, or `HEALTHY`), `recommended_order_qty`, `reorder_point`, `days_of_cover`, `dataset_alerts`, and `demand_shortfall`.
+- **🧪 Cached Kaggle Row Inspector Tab (`/inspect_cached_row`)**
+  - Inspects cached rows from `.kaggle_cache/dispensing.csv` (such as rows `2265`, `1133`, and `2889`) and surfaces `demand_shortfall` and `dataset_alerts` (`STOCKOUT_FLAGGED`, `PARTIAL_DISPENSE`, `EXPIRY_RISK`).
 
-## Key Features
+---
 
-- **Deterministic Stockout Engine (`src/stockout.py`, `src/context.py`)**:
-  - Computes `reorder_point = daily_demand * lead_time_days * safety_buffer` (default `safety_buffer = 1.2`) and `days_of_cover = current_stock / daily_demand`.
-  - Classifies inventory into `CRITICAL`, `LOW_STOCK`, or `HEALTHY` and calculates `recommended_order_qty` for a configurable target cover window (default `14.0` days).
-  - Flags dataset anomalies via `dataset_alerts`: `STOCKOUT_FLAGGED`, `PARTIAL_DISPENSE`, and `EXPIRY_RISK` (within 30 days of `record_date`).
-- **Kaggle Pharmacy Dataset Integration (`src/dataset_loader.py`)**:
-  - Loads `dispensing.csv` and maps `drug_id` via `drugs.csv` from `algozenith/indian-pharmacy-demand-and-stockout-forecasting` into `.kaggle_cache/`.
-- **Gradio UI & REST/Client Endpoints (`gradio_app.py`)**:
-  - **Manual / API Assessment** (`/assess_stockout`): evaluate any medicine and stock scenario.
-  - **Cached Kaggle Row Inspector** (`/inspect_cached_row`): inspect cached rows from `.kaggle_cache/dispensing.csv`.
-  - **Quota Guardrail**: `use_llm=False` is the default across all endpoints and UI tabs.
-- **Optional Gemini Guidance (`src/assistant.py`, `src/prompts.py`)**:
-  - Calls `gemini-2.5-flash` via `google-genai` only when `use_llm=True` / `--llm` is requested and a valid `LLM_API_KEY` is configured.
-
-## Project Structure
+## 📁 Project Structure
 
 ```text
 PharmaPulse-ai/
-├── gradio_app.py          # Gradio 6.33.0 web UI & API (/assess_stockout, /inspect_cached_row)
-├── requirements.txt       # Python dependencies
-├── .env.example           # Environment variable template
+├── gradio_app.py                 # Gradio 6.33.0 pastel UI & API (/assess_stockout, /inspect_cached_row)
+├── requirements.txt              # Python dependencies (gradio==6.33.0, google-genai, kaggle)
+├── README.md                     # Project documentation
+├── .env.example                  # Environment variable template (LLM_API_KEY, DEFAULT_SAFETY_BUFFER)
+├── .kaggle_cache/
+│   └── dispensing.csv            # Local cached Kaggle dispensing dataset (gitignored)
 └── src/
-    ├── assistant.py       # CLI runner & optional Gemini restock brief generator
-    ├── context.py         # InventoryContext dataclass & dataset anomaly flags
-    ├── dataset_loader.py  # Kaggle downloader & CSV-to-InventoryContext mapper
-    ├── prompts.py         # System & stockout prompt builders
-    └── stockout.py        # Reorder point & stockout status evaluation
+    ├── context.py                # InventoryContext dataclass, reorder_point, days_of_cover, dataset_alerts
+    ├── dataset_loader.py         # load_drug_lookup, rows_to_contexts, Kaggle CSV loader
+    ├── assistant.py              # prepare_restock_brief, CLI runner, optional Gemini integration
+    ├── prompts.py                # System and stockout prompt builders
+    └── stockout.py               # evaluate_stockout & StockoutAssessment
 ```
 
-## Quick Start
+---
 
-1. **Install dependencies** (Python 3.10+):
-   ```bash
-   pip install -r requirements.txt
-   ```
+## ⚡ Local Setup & Run
 
-2. **Configure environment (optional)**:
-   Copy `.env.example` to `.env` and set `LLM_API_KEY` if you want Gemini guidance (plus `KAGGLE_USERNAME` / `KAGGLE_KEY` if downloading fresh data from Kaggle).
+```bash
+git clone https://github.com/VartikaRaj2512/PharmaPulse-ai.git
+cd PharmaPulse-ai
+pip install -r requirements.txt
+python gradio_app.py
+```
 
-3. **Run the Gradio Web App**:
-   ```bash
-   python gradio_app.py
-   ```
-   Binds to `0.0.0.0:${PORT:-7860}` (open `http://127.0.0.1:7860` locally).
+- Launches on `0.0.0.0:${PORT:-7860}` (open `http://127.0.0.1:7860` locally).
+- *(Optional)* Copy `.env.example` to `.env` and set `LLM_API_KEY` only if you want to opt in to Gemini guidance (`use_llm=True` or `--llm`).
+- **CLI usage**:
+  ```bash
+  python -m src.assistant --medicine "Amoxicillin 500mg" --stock 25 --demand 10 --lead-time 4
+  ```
 
-4. **Run the CLI Assistant**:
-   ```bash
-   python -m src.assistant --medicine "Amoxicillin 500mg" --stock 25 --demand 10 --lead-time 4
-   ```
-   Optional flags:
-   - `--llm`: include Gemini guidance if `LLM_API_KEY` is set
-   - `--from-kaggle --limit 5`: download and evaluate rows from the Kaggle dataset
+---
+
+## 🧪 Programmatic API Example (`gradio_client`)
+
+Keep `use_llm=False` to evaluate stockouts and inspect cached Kaggle rows with zero Gemini API usage:
+
+```python
+from gradio_client import Client
+
+client = Client("http://127.0.0.1:7860/")
+
+# 1. Manual assessment (/assess_stockout)
+manual = client.predict(
+    medicine_name="D08",
+    current_stock=2379,
+    daily_demand=349.0,
+    lead_time_days=4,
+    target_cover_days=14.0,
+    safety_buffer=1.2,
+    use_llm=False,
+    api_name="/assess_stockout",
+)
+print(manual)
+
+# 2. Cached Kaggle row inspection (/inspect_cached_row)
+for row_index in (2265, 1133, 2889):
+    row = client.predict(
+        row_index=row_index,
+        use_llm=False,
+        api_name="/inspect_cached_row",
+    )
+    print(row)
+```
