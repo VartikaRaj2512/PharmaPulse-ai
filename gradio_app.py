@@ -170,7 +170,7 @@ def inspect_cached_row(row_index: int, use_llm: bool = False) -> dict:
     }
 
 
-with gr.Blocks(title="PharmaPulse-ai", css=PASTEL_CSS) as demo:
+with gr.Blocks(title="PharmaPulse-ai") as demo:
     gr.HTML(
         """
         <div class="pp-banner">
@@ -228,4 +228,4 @@ with gr.Blocks(title="PharmaPulse-ai", css=PASTEL_CSS) as demo:
 
 if __name__ == "__main__":
     port = int(os.getenv("PORT", "7860"))
-    demo.launch(server_name="0.0.0.0", server_port=port)
+    demo.launch(server_name="0.0.0.0", server_port=port, css=PASTEL_CSS)
